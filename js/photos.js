@@ -27,41 +27,105 @@
     frame.hidden = false;
   }
 
-  async function loadPhotos() {
+  // The last list this browser saw, so a return visit shows the gallery straight away
+  // while the fresh list loads in the background.
+  const CACHE_KEY = "partyPhotos.v1";
+
+  function readCached() {
     try {
-      const response = await fetch(`${photos.endpoint}?action=photos&t=${Date.now()}`);
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY));
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch (e) {
+      // Storage blocked or corrupt: just wait for the network.
+    }
+    return null;
+  }
+
+  function writeCached(list) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+    } catch (e) {
+      // Private mode etc.: the gallery still works, it just isn't remembered.
+    }
+  }
+
+  async function fetchPhotos() {
+    // Apps Script can take a while to wake up, so allow it a generous 40 seconds.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 40000);
+    try {
+      const response = await fetch(`${photos.endpoint}?action=photos`, { signal: controller.signal });
       const data = await response.json();
       if (!data.ok || !Array.isArray(data.photos)) throw new Error("bad response");
-      allItems = data.photos;
-    } catch (e) {
-      showEmbedFallback();
-      return;
+      return data.photos;
+    } finally {
+      clearTimeout(timer);
     }
-    if (!allItems.length) {
-      status.textContent = "No photos yet. Be the first to add one!";
-      return;
-    }
+  }
+
+  function showGallery() {
     status.hidden = true;
     setupFilters();
     renderGrid();
   }
 
-  // "All / Photos / Videos" buttons, only shown when the folder has both kinds.
+  async function loadPhotos() {
+    const cached = readCached();
+    if (cached) {
+      allItems = cached;
+      showGallery();
+    } else {
+      status.textContent = "Loading photos… the first time can take up to half a minute.";
+    }
+
+    let fresh;
+    try {
+      fresh = await fetchPhotos();
+    } catch (e) {
+      if (!cached) showEmbedFallback();
+      return;
+    }
+    writeCached(fresh);
+    if (cached && JSON.stringify(fresh) === JSON.stringify(cached)) return;
+
+    allItems = fresh;
+    if (!allItems.length) {
+      status.hidden = false;
+      status.textContent = "No photos yet. Be the first to add one!";
+      grid.innerHTML = "";
+      filters.hidden = true;
+      return;
+    }
+    showGallery();
+  }
+
+  // "All / Photos / Videos" buttons, only shown when the folder has both kinds. This can
+  // run twice (remembered list, then fresh list), so the click handlers are added once.
+  const filterNames = { all: "All", image: "Photos", video: "Videos" };
+  let filtersWired = false;
+
   function setupFilters() {
     const counts = { all: allItems.length, image: 0, video: 0 };
     allItems.forEach((item) => { counts[item.kind] += 1; });
-    if (!counts.image || !counts.video) return;
+    if (!counts.image || !counts.video) {
+      filter = "all";
+      filters.hidden = true;
+      return;
+    }
     filters.querySelectorAll(".photo-filter").forEach((button) => {
-      const label = button.textContent;
-      button.textContent = `${label} (${counts[button.dataset.filter]})`;
+      const kind = button.dataset.filter;
+      button.textContent = `${filterNames[kind]} (${counts[kind]})`;
+      button.setAttribute("aria-pressed", String(kind === filter));
+      if (filtersWired) return;
       button.addEventListener("click", () => {
-        filter = button.dataset.filter;
+        filter = kind;
         filters.querySelectorAll(".photo-filter").forEach((other) => {
           other.setAttribute("aria-pressed", String(other === button));
         });
         renderGrid();
       });
     });
+    filtersWired = true;
     filters.hidden = false;
   }
 

@@ -12,6 +12,7 @@
 // The id of the shared party-photos Drive folder (the part of its link after /folders/).
 const PHOTOS_FOLDER_ID = "1rTpV8HjhA4-rEYYdnIDa5WGuLX7RvVCg";
 const MAX_PHOTOS = 500;
+const PHOTOS_CACHE_SECONDS = 300; // new uploads show up within this time
 
 const SHEET_NAME = "Claims";
 const HEADERS = ["Chosen at", "Gift ID", "Gift", "Chosen by", "Undo key"];
@@ -24,7 +25,7 @@ function setup() {
 }
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action === "photos") return json_(listPhotos_());
+  if (e && e.parameter && e.parameter.action === "photos") return jsonText_(photosJson_());
   return json_(listClaims_());
 }
 
@@ -87,6 +88,21 @@ function listClaims_() {
   return { ok: true, claimed: rows.map((r) => r[1]) };
 }
 
+// Reading hundreds of files from Drive takes seconds, so the answer is kept for a few
+// minutes and every visitor in that time gets the saved copy.
+function photosJson_() {
+  const cache = CacheService.getScriptCache();
+  const saved = cache.get("photos");
+  if (saved) return saved;
+  const fresh = JSON.stringify(listPhotos_());
+  try {
+    cache.put("photos", fresh, PHOTOS_CACHE_SECONDS);
+  } catch (err) {
+    // Too big to cache: still answer, just slower next time.
+  }
+  return fresh;
+}
+
 // Only file ids, kinds and dates are returned, never names or owners. The folder is
 // already shared by link, so these ids are what anyone with the link can see.
 function listPhotos_() {
@@ -122,5 +138,9 @@ function claimsSheet_() {
 }
 
 function json_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  return jsonText_(JSON.stringify(obj));
+}
+
+function jsonText_(text) {
+  return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
 }
