@@ -1,31 +1,28 @@
 # Baby's First Birthday Website
 
-A party page with a month-by-month photo story and a filterable gift list —
+A party page with a month-by-month photo story and a shared party-photos gallery,
 built so it's easy to edit now and turn into "Chapter 2" for next year's birthday.
 
 ## Files you'll actually touch
 
 - **`content.js`** — all the text: baby's name, party details, the photo
-  story titles, and the gift list. Edit this file for 95% of updates.
-- **`apps-script/Code.gs`** — the small script behind the "I've chosen this"
-  buttons. It lives in your Google Sheet, not on the website (see below).
+  story titles, and the party-photos settings. Edit this file for 95% of updates.
+- **`apps-script/Code.gs`** — the small script that lists the party-photos folder.
+  It lives in a Google Sheet, not on the website (see below).
 - **`images/story/`** — the web-ready photos used by the story (see below).
-- **`images/gifts/`** — one photo per gift for the gift list (see below).
-- **`videos/`** — empty for now; the story is photos only.
-- **`gift-ideas.md`** — a broader brainstorm list (more ideas than are on the
-  site), for your own reference or to share directly if someone asks.
+- **`images/hero-party.jpg`** — the photo at the top of the homepage.
 
-Everything else (`index.html`, `gifts.html`, `css/style.css`, `js/main.js`,
-`js/gifts.js`) is layout/design — you shouldn't need to touch it for routine
-updates.
+Everything else (`index.html`, `photos.html`, `css/style.css`, `js/main.js`,
+`js/photos.js`, `js/to-top.js`) is layout/design — you shouldn't need to touch it
+for routine updates.
 
 ## Pages
 
-- **`index.html`** — the main party page (hero, the month-by-month photo
-  story, and a short gifts teaser that links onward).
-- **`gifts.html`** — the gift list: a grid of cards, each with a photo and a name
-  guests can search for in any shop, plus an "I've chosen this" button and a "hide
-  gifts that are already taken" toggle.
+- **`index.html`** — the main page (hero, the month-by-month photo story, and a
+  short party-photos teaser that links onward).
+- **`photos.html`** — the party photos: an "Add your photos" button that opens the
+  shared Google Drive folder, and a gallery of everything in it with All / Photos /
+  Videos filters and a pop-up viewer.
 
 ## The photo story
 
@@ -51,74 +48,49 @@ uncropped, edge to edge on a phone.
 The original HEIC/JPG files in `images/` are ignored by git on purpose, so only
 the cleaned copies ever get published.
 
-## The gift list
+## The party-photos gallery
 
-There are no shop links on purpose: each card shows a **photo and a name**, and
-guests find the item themselves. The list is `gifts.items` in `content.js`; each
-gift has:
+Guests add photos to a shared **Google Drive folder** (they need a Google
+sign-in to upload; anyone with the site link can look). The page shows what is in
+that folder. In `content.js` the `photos` block holds:
 
-- `id` — lowercase letters, numbers and hyphens (like `wooden-xylophone`).
-  **Never change it once guests start choosing**, it's how a choice stays
-  attached to the right gift.
-- `name` — what the card says (and what guests will search for).
-- `image` — the picture, like `"images/gifts/wooden-xylophone.jpg"`. Leave it
-  `""` to show a "Photo coming soon" tile.
-- `claimed` — `false`, or `true` to mark a gift Taken by hand.
+- `folderId` — the part of the folder's link after `/folders/`. The folder must be
+  shared as **Anyone with the link** (Editor lets people upload).
+- `endpoint` — the web app URL of the script below.
+- `title`, `intro` — the words on the page.
 
-**Adding or replacing a photo:** save a square-ish JPEG (about 700px) in
-`images/gifts/`, named after the gift's `id`, and point `image` at it. Product
-photos belong to the shops that took them, so for a family party site it's fine,
-but don't reuse them for anything public or commercial.
+The gallery gets its list of files from a small Google Apps Script. Set it up
+**once** (about 5 minutes):
 
-## Letting guests choose a gift ("I've chosen this")
+1. In Google Sheets, open any spreadsheet you own and go to **Extensions > Apps
+   Script**. Delete the starter code and paste in `apps-script/Code.gs`.
+2. Set `PHOTOS_FOLDER_ID` near the top to your folder's id.
+3. Pick **setup** in the toolbar and click **Run**. Google asks permission to read
+   your Drive: choose your account, then **Advanced > Go to (project name) > Allow**.
+4. Click **Deploy > New deployment**, choose **Web app**, **Execute as: Me**,
+   **Who has access: Anyone**, then **Deploy**. Copy the **Web app URL** (it ends in
+   `/exec`) into `photos.endpoint` in `content.js`, then publish.
 
-Guests tap **I've chosen this**, type their name, and that gift shows as
-**Taken** for everyone else. They can **Release this gift** from the same phone. Choices are
-stored in a Google Sheet you own. Only gift IDs are public; names stay in the
-sheet. If two families tap the same gift at once, the second one is politely
-told it was just taken.
+If you ever edit the script, redeploy it: **Deploy > Manage deployments > pencil
+icon > Version: New version > Deploy**. The URL stays the same.
 
-While `gifts.claims.endpoint` in `content.js` is blank, none of this shows and
-the list works as a plain list. To turn it on, do this **once** (about 10
-minutes):
-
-1. Go to [sheets.google.com](https://sheets.google.com) and create a blank
-   spreadsheet. Name it something like "Baby gift choices".
-2. In the sheet, open **Extensions > Apps Script**. Delete the starter code,
-   then paste in the whole of `apps-script/Code.gs` from this project.
-3. Click the save icon. In the function menu at the top, pick **setup** and
-   click **Run**. Google asks you to authorize it: choose your account, and if it
-   says the app isn't verified click **Advanced > Go to (project name)** (that's
-   normal for your own script), then **Allow**. A **Claims** tab now exists in
-   the sheet.
-4. Click **Deploy > New deployment**. Click the gear next to "Select type" and
-   pick **Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then
-   **Deploy**. Copy the **Web app URL** (it ends in `/exec`).
-5. Paste that URL into `content.js` as `gifts.claims.endpoint`, then publish.
-6. Test it: choose a gift on the live page and check that a row appears in the
-   sheet, then press **Release this gift** and check that it disappears.
-
-**Day to day you do nothing.** Choices appear in the sheet by themselves. To
-release a gift for someone, delete its row. **Keep the sheet private**: the
-"Undo key" column lets whoever holds a key release that gift.
-
-If you ever edit the script, redeploy it: **Deploy >
-Manage deployments > pencil icon > Version: New version > Deploy**. The URL
-stays the same.
-
-If you'd rather mark a gift taken yourself, setting `claimed: true` on it in
-`content.js` still works and shows it as Taken.
+New uploads show up on the page within about 5 minutes (the script saves its
+answer briefly so the page stays fast). Only photos and videos directly in the
+folder are shown, up to 500. If the script can't be reached, the page falls back
+to Google's own embedded view of the folder.
 
 ## Viewing it locally
 
-Just double-click `index.html` to open it in a browser — no install needed.
+Run a tiny local server in this folder (for example `python3 -m http.server 4321`)
+and open <http://localhost:4321>. The gallery needs the live script, so it needs
+an internet connection.
 
 ## Publishing it for guests
 
 Any static-site host works since there's no backend. Easiest options:
+- **GitHub Pages** — push this folder to a GitHub repo and enable Pages.
 - **Netlify** (netlify.com) — drag-and-drop the whole folder in their dashboard.
 - **Vercel** (vercel.com) — same idea, or connect a GitHub repo.
-- **GitHub Pages** — push this folder to a GitHub repo and enable Pages.
 
 Any of these give you a free link you can text or email to guests.
 
