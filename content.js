@@ -128,15 +128,14 @@ const CONTENT = {
   },
 
   /*
-    Party photos: a shared Google Drive folder. Guests add photos there and the
-    folder is shown on photos.html. `folderId` is the part of the folder's link
+    Party photos: a shared Google Drive folder, shown on photos.html. Uploads are
+    closed (the folder is view-only). `folderId` is the part of the folder's link
     after /folders/. The folder must be shared as "Anyone with the link".
   */
   photos: {
     title: "Party photos",
     intro:
-      "Thank you for celebrating with us! If you took photos or videos at the party, " +
-      "please add them to our shared album, and enjoy everyone else's below.",
+      "Thank you for celebrating with us, and for all the photos and videos you shared!",
     folderId: "1rTpV8HjhA4-rEYYdnIDa5WGuLX7RvVCg",
     // The Apps Script web app that lists the folder (see README).
     endpoint: "https://script.google.com/macros/s/AKfycbyyYdCZo24ox7rKOlNXtHLQWIXhw5NHYoQRsmmK7_IlLYlYW7RrkG22u9iDv8qOUPOv2g/exec",

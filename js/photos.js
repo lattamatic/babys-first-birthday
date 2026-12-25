@@ -1,4 +1,4 @@
-// Fills photos.html from CONTENT.photos (see content.js): the add button and a
+// Fills photos.html from CONTENT.photos (see content.js): a
 // gallery of the shared Google Drive folder with a pop-up viewer. The list of files
 // comes from the Apps Script (see apps-script/Code.gs). If it can't be reached, the
 // page falls back to Google's own embedded folder view.
@@ -10,7 +10,6 @@
 
   document.getElementById("photos-title").textContent = photos.title;
   document.getElementById("photos-intro").textContent = photos.intro;
-  document.getElementById("photos-add").href = folderUrl;
   document.getElementById("photos-open").href = folderUrl;
 
   const status = document.getElementById("photos-status");
@@ -91,7 +90,7 @@
     allItems = fresh;
     if (!allItems.length) {
       status.hidden = false;
-      status.textContent = "No photos yet. Be the first to add one!";
+      status.textContent = "No photos to show yet.";
       grid.innerHTML = "";
       filters.hidden = true;
       return;

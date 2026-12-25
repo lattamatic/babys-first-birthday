@@ -20,8 +20,8 @@ for routine updates.
 
 - **`index.html`** — the main page (hero, the month-by-month photo story, and a
   short party-photos teaser that links onward).
-- **`photos.html`** — the party photos: an "Add your photos" button that opens the
-  shared Google Drive folder, and a gallery of everything in it with All / Photos /
+- **`photos.html`** — the party photos: a gallery of everything in the
+  shared Google Drive folder, with All / Photos /
   Videos filters and a pop-up viewer.
 
 ## The photo story
@@ -50,12 +50,11 @@ the cleaned copies ever get published.
 
 ## The party-photos gallery
 
-Guests add photos to a shared **Google Drive folder** (they need a Google
-sign-in to upload; anyone with the site link can look). The page shows what is in
-that folder. In `content.js` the `photos` block holds:
+The photos live in a shared **Google Drive folder**, and the page shows what is in
+it. Uploads are closed: the folder is view-only for anyone with the link. In `content.js` the `photos` block holds:
 
 - `folderId` — the part of the folder's link after `/folders/`. The folder must be
-  shared as **Anyone with the link** (Editor lets people upload).
+  shared as **Anyone with the link** (Viewer to show it, Editor to also let people upload).
 - `endpoint` — the web app URL of the script below.
 - `title`, `intro` — the words on the page.
 
